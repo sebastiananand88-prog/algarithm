@@ -140,7 +140,7 @@ GHL_FORM = """    <iframe class="ghl-embed ghl-form" data-src="{url}" id="inline
 # Typeform live embed. URL params listed in transitive-search-params, plus `niche`, are passed into
 # the Typeform's hidden fields (create hidden fields with these names in Typeform). One Typeform can
 # serve every niche: set its completion redirect to https://<domain>/{{hidden:niche}}/book/?...
-TYPEFORM = """    <div class="typeform-embed" data-tf-live="{id}" data-tf-hidden="niche={slug}"
+TYPEFORM = """    <div class="typeform-embed" data-tf-live="{id}" data-tf-hidden="niche={slug}" data-tf-inline-on-mobile
       data-tf-transitive-search-params="utm_source,utm_medium,utm_campaign,utm_content,utm_term,fbclid"></div>
     <script src="https://embed.typeform.com/next/embed.js" defer></script>"""
 
