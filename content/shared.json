@@ -7,7 +7,7 @@
   "legal_name": "Algarithm",
   "company_number": "",
   "privacy_email": "info@algarithm.co.uk",
-  "privacy_updated": "4 November 2026",
+  "privacy_updated": "29 November 2026",
   "terms_updated": "4 November 2026",
   "site_domain": "us.algarithm.co.uk",
   "faqs": [
@@ -47,5 +47,6 @@
       "q": "What if I need to reschedule?",
       "a": "Use the link in your confirmation email or text to pick a new time."
     }
-  ]
+  ],
+  "clarity_id": "zld1bec3a3"
 }

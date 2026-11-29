@@ -9,7 +9,7 @@
   <link rel="icon" href="../../assets/img/favicon.png">
   <link rel="preload" href="../../assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/styles.css">
-  <script>window.SITE = {"page": "aesthetic-clinics", "pixelId": "2061882411089259"};</script>
+  <script>window.SITE = {"page": "aesthetic-clinics", "pixelId": "2061882411089259", "clarityId": "zld1bec3a3"};</script>
   <script>
     // Lead conversion. The landing page's GHL form redirects here on submit (set this page as the
     // form's redirect URL). If GHL appends a contact ID, it becomes the eventID so a server-side
@@ -20,14 +20,30 @@
       fbq('track', 'Lead', { content_name: window.SITE.page }, { eventID: 'lead_' + id });
     };
   </script>
-  <!-- Meta Pixel. Skipped for Global Privacy Control; held until consent for visitors in a
-       European timezone (UK/EEA). See section 6 of the privacy policy. -->
+  <!-- Tracking. Meta Pixel + Microsoft Clarity: skipped for Global Privacy Control; held until consent
+       for visitors in a European timezone (UK/EEA). See section 6 of the privacy policy.
+       Vercel Web Analytics + Speed Insights are cookie-free, so they load for everyone. -->
   <script>
     (function () {
       var S = window.SITE;
       S.loadPixel = function () {
         if (S.pixelLoaded) return;
         S.pixelLoaded = true;
+        if (S.clarityId) {
+          (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, "clarity", "script", S.clarityId);
+          // Tags let you filter recordings and heatmaps in Clarity by niche, page and ad.
+          clarity('set', 'niche', S.page);
+          clarity('set', 'page_type', location.pathname.split('/').filter(Boolean)[1] || 'landing');
+          var q = new URLSearchParams(location.search);
+          ['utm_campaign', 'utm_content', 'utm_source'].forEach(function (k) {
+            if (q.get(k)) clarity('set', k, q.get(k));
+          });
+        }
+        if (!S.pixelId) return;
         !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
         n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
@@ -37,7 +53,7 @@
         fbq('track', 'PageView');
         if (S.afterPixel) S.afterPixel();
       };
-      if (!S.pixelId || navigator.globalPrivacyControl) return;
+      if ((!S.pixelId && !S.clarityId) || navigator.globalPrivacyControl) return;
       var tz = '', choice = null;
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
       try { choice = localStorage.getItem('algarithm-consent'); } catch (e) {}
@@ -45,6 +61,12 @@
       else if (!choice) S.needsConsent = true;
     })();
   </script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 
 </head>
 <body>

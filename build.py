@@ -162,7 +162,7 @@ def build_page(template, book, booked, shared, page):
     if page.get("claims_placeholder"):
         warnings.append(f"[{slug}] $ ranges in subhead / proof_title are placeholders — set them from real client results")
 
-    config = {"page": slug, "pixelId": shared["meta_pixel_id"]}
+    config = {"page": slug, "pixelId": shared["meta_pixel_id"], "clarityId": shared.get("clarity_id", "")}
     vsl = f'<section class="vsl">{render_video(page["vsl"], "VSL")}</section>' if page.get("vsl") else ""
 
     lead_embed, book_class = render_lead_embed(page)

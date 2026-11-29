@@ -1,4 +1,4 @@
-/* Algarithm landing page behaviour: GHL form/calendar embeds, Meta events, video facades, sticky CTA. */
+/* Algarithm landing page behaviour: GHL form/calendar embeds, Meta events, Clarity events, video facades, sticky CTA. */
 (function () {
   var cfg = window.SITE || {};
   var params = new URLSearchParams(location.search);
@@ -9,6 +9,7 @@
     }
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(Object.assign({ event: name, page: cfg.page, eventId: eventId }, data));
+    clarityEvent(slugify(name));
   }
 
   function trackCustom(name, data) {
@@ -16,6 +17,13 @@
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(Object.assign({ event: name, page: cfg.page }, data));
   }
+
+  // Microsoft Clarity: behaviour-only events (not sent to Meta). Each one becomes a filter in
+  // Clarity, so you can watch e.g. only the recordings where someone started the Typeform but
+  // never submitted it. Clarity only exists once consent rules allow it (see pixel.html).
+  function slugify(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+  function clarityEvent(name) { if (window.clarity) window.clarity('event', name); }
+  function clarityTag(key, value) { if (window.clarity) window.clarity('set', key, String(value)); }
 
   // ---- GoHighLevel embeds: lead form (landing page) and calendar (/book/) ----
   // UTMs and fbclid from the ad URL are passed into the embed so GHL records the campaign /
@@ -85,6 +93,7 @@
   document.querySelectorAll('[data-cta]').forEach(function (el) {
     el.addEventListener('click', function () {
       trackCustom('CTAClick', { location: el.getAttribute('data-cta') });
+      clarityEvent('cta_click_' + el.getAttribute('data-cta'));
     });
   });
 
@@ -130,7 +139,21 @@
     // Match by sender, not d.id: the player doesn't always echo the id back.
     var frame = players.filter(function (f) { return f.el.contentWindow === e.source; })[0];
     if (!frame) return;
-    var state = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState;
+    var info = d.info || {};
+    var state = d.event === 'onStateChange' ? d.info : info.playerState;
+    if (info.duration) frame.duration = info.duration;
+    // How far they watched: video_<name>_25 / 50 / 75 / 100 in Clarity, plus a watched_<name> tag.
+    if (frame.started && info.currentTime && frame.duration) {
+      var pct = info.currentTime / frame.duration * 100;
+      [25, 50, 75, 95].forEach(function (m) {
+        if (pct >= m && !(frame.marks = frame.marks || {})[m]) {
+          frame.marks[m] = true;
+          var label = m === 95 ? 100 : m;
+          clarityEvent('video_' + slugify(frame.name) + '_' + label);
+          clarityTag('watched_' + slugify(frame.name), label + '%');
+        }
+      });
+    }
     if (state !== 1 || frame.started) return;
     // First play: captions can load a moment after playback starts, so switch them off a few times.
     frame.started = true;
@@ -138,6 +161,7 @@
       setTimeout(function () { command(frame, 'unloadModule', ['captions']); }, ms);
     });
     trackCustom('VideoPlay', { video: frame.name });
+    clarityEvent('video_' + slugify(frame.name) + '_play');
   });
 
   document.querySelectorAll('.video[data-embed]').forEach(function (btn) {
@@ -161,6 +185,48 @@
       btn.innerHTML = '';
       btn.appendChild(watch(playerFor(btn, true), name));
     }, { once: true });
+  });
+
+  // ---- Scroll depth and sections reached (Clarity) ----
+  var depths = [25, 50, 75, 100], maxDepth = 0;
+  function onScroll() {
+    var doc = document.documentElement;
+    var pct = (window.scrollY + window.innerHeight) / doc.scrollHeight * 100;
+    while (depths.length && pct >= depths[0] - 1) {
+      maxDepth = depths.shift();
+      clarityEvent('scroll_' + maxDepth);
+      clarityTag('max_scroll', maxDepth + '%');
+    }
+    if (!depths.length) window.removeEventListener('scroll', onScroll);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  if ('IntersectionObserver' in window) {
+    [['#book', 'saw_form'], ['.proof', 'saw_case_studies'], ['.final', 'saw_final_cta'],
+     ['.faq-section', 'saw_faqs']].forEach(function (pair) {
+      var el = document.querySelector(pair[0]);
+      if (!el) return;
+      var seen = new IntersectionObserver(function (en) {
+        if (en[0].isIntersecting) { seen.disconnect(); clarityEvent(pair[1]); }
+      }, { threshold: 0.3 });
+      seen.observe(el);
+    });
+  }
+
+  // ---- Typeform progress (Clarity) ----
+  // Clarity can't see inside the Typeform iframe, but the form reports its progress to the page.
+  var tfScreens = 0;
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/([a-z0-9-]+\.)*typeform\.com$/.test(e.origin)) return;
+    var d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
+    if (!d || !d.type) return;
+    if (d.type === 'form-started') { clarityEvent('typeform_started'); clarityTag('typeform', 'started'); }
+    if (d.type === 'form-screen-changed') {
+      tfScreens += 1;
+      clarityEvent('typeform_question_' + (tfScreens + 1));
+      clarityTag('typeform_last_question', tfScreens + 1);
+    }
+    if (d.type === 'form-submit') { clarityEvent('typeform_submitted'); clarityTag('typeform', 'submitted'); }
   });
 
   // ---- Sticky mobile CTA: visible once the form is scrolled past ----
